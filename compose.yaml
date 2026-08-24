@@ -1,0 +1,43 @@
+services:
+  parking-middleware:
+    build:
+      context: .
+    image: parking-guest-pass-middleware:local
+    container_name: parking-middleware
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: 3001
+      NODE_ENV: production
+    expose:
+      - "3001"
+    volumes:
+      - parking_data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: parking-cloudflared
+    restart: unless-stopped
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --url
+      - http://parking-middleware:3001
+    depends_on:
+      parking-middleware:
+        condition: service_healthy
+
+volumes:
+  parking_data:
+    name: parking_middleware_data

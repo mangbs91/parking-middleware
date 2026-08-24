@@ -1,0 +1,48 @@
+services:
+  parking-middleware:
+    image: parking-guest-pass-middleware:latest
+    container_name: parking-middleware
+    restart: unless-stopped
+    environment:
+      PORT: "3001"
+      NODE_ENV: production
+      VALIDATOR_BASE_URL: http://175.143.55.134:33333/lpr/validator_pb
+      STAFF_NAME: "1"
+      STAFF_ID: "1"
+      API_KEY: ${API_KEY}
+      TIMEZONE: Asia/Kuala_Lumpur
+      AUTO_VALIDATE_ENABLED: "true"
+      AUTO_VALIDATE_INTERVAL_MS: "180000"
+      AUTO_VALIDATE_BATCH_SIZE: "30"
+      AUTO_VALIDATE_BATCH_DELAY_MS: "10000"
+    expose:
+      - "3001"
+    volumes:
+      - parking_data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: parking-cloudflared
+    restart: unless-stopped
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --url
+      - http://parking-middleware:3001
+    depends_on:
+      parking-middleware:
+        condition: service_healthy
+
+volumes:
+  parking_data:
+    name: parking_middleware_data

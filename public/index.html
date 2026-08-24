@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parking Validator Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">P</span>
+      <div>
+        <strong>Parking Admin</strong>
+        <small>Guest Validator</small>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav active" data-view="dashboard">Dashboard</button>
+      <button class="nav" data-view="passes">Guest Passes</button>
+      <button class="nav" data-view="history">Validation History</button>
+      <button class="nav" data-view="monitoring">System Monitoring</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span id="sideDot" class="dot"></span>
+      <span id="sideStatus">Connecting...</span>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSubtitle">Parking validation overview</p>
+      </div>
+
+      <div class="header-actions">
+        <span id="clock"></span>
+        <button id="apiKeyButton" class="secondary">API Key</button>
+      </div>
+    </header>
+
+    <section id="dashboard" class="view active">
+      <div class="metrics">
+        <article>
+          <span>Active passes</span>
+          <strong id="metricActive">0</strong>
+          <small>Currently valid</small>
+        </article>
+
+        <article>
+          <span>Arrivals today</span>
+          <strong id="metricArrivals">0</strong>
+          <small>Starting today</small>
+        </article>
+
+        <article>
+          <span>Validations today</span>
+          <strong id="metricSuccess">0</strong>
+          <small>Successful runs</small>
+        </article>
+
+        <article>
+          <span>Failed today</span>
+          <strong id="metricFailed">0</strong>
+          <small>Requires attention</small>
+        </article>
+      </div>
+
+      <div class="two-column">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Current Guest Passes</h2>
+              <p>Vehicles covered by an active stay</p>
+            </div>
+            <button class="primary" data-open-pass>New pass</button>
+          </div>
+          <div id="dashboardPasses" class="table-wrap"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Recent Activity</h2>
+              <p>Latest automatic validations</p>
+            </div>
+          </div>
+          <div id="recentActivity" class="activity"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="passes" class="view">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Guest Passes</h2>
+            <p>Manage guest vehicle access periods</p>
+          </div>
+          <button class="primary" data-open-pass>New guest pass</button>
+        </div>
+
+        <div class="filters">
+          <input id="passSearch" placeholder="Search plate or guest">
+          <select id="passStatus">
+            <option value="all">All statuses</option>
+            <option value="active">Active</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="expired">Expired</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <div id="passesTable" class="table-wrap"></div>
+      </section>
+    </section>
+
+    <section id="history" class="view">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Validation History</h2>
+            <p>Automatic parking validation activity</p>
+          </div>
+          <button id="refreshHistory" class="secondary">Refresh</button>
+        </div>
+
+        <div class="filters">
+          <input id="historySearch" placeholder="Search plate">
+          <select id="historyStatus">
+            <option value="all">All results</option>
+            <option value="success">Successful</option>
+            <option value="failed">Failed</option>
+          </select>
+        </div>
+
+        <div id="historyTable" class="table-wrap"></div>
+      </section>
+    </section>
+
+    <section id="monitoring" class="view">
+      <div class="status-grid">
+        <article class="panel status-card">
+          <span class="status-icon green">M</span>
+          <div>
+            <small>Middleware API</small>
+            <strong id="middlewareState">Checking</strong>
+            <p id="middlewareUrl">Local service</p>
+          </div>
+        </article>
+
+        <article class="panel status-card">
+          <span class="status-icon blue">A</span>
+          <div>
+            <small>Auto validator</small>
+            <strong id="autoState">Checking</strong>
+            <p id="autoInterval">Every 3 minutes</p>
+          </div>
+        </article>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Auto Validator</h2>
+            <p>Worker health and latest cycle</p>
+          </div>
+          <button id="runAuto" class="primary">Run now</button>
+        </div>
+
+        <dl class="details">
+          <div>
+            <dt>Last run</dt>
+            <dd id="lastRun">Never</dd>
+          </div>
+
+          <div>
+            <dt>Vehicles checked</dt>
+            <dd id="lastChecked">0</dd>
+          </div>
+
+          <div>
+            <dt>Validated</dt>
+            <dd id="lastValidated">0</dd>
+          </div>
+
+          <div>
+            <dt>Failures</dt>
+            <dd id="lastFailures">0</dd>
+          </div>
+        </dl>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="passDialog">
+    <form id="passForm">
+      <div class="modal-head">
+        <div>
+          <h2>New Guest Pass</h2>
+          <p>Register a guest vehicle for free parking</p>
+        </div>
+        <button type="button" class="icon-button" data-close>&times;</button>
+      </div>
+
+      <label>
+        Guest name
+        <input id="guestName" required placeholder="Guest full name">
+      </label>
+
+      <label>
+        Plate number
+        <input id="plateNo" required placeholder="e.g. VBJ5705">
+      </label>
+
+      <div class="field-row">
+        <label>
+          Valid from
+          <input id="validFrom" type="datetime-local" required>
+        </label>
+
+        <label>
+          Valid until
+          <input id="validUntil" type="datetime-local" required>
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="secondary" data-close>Cancel</button>
+        <button type="submit" class="primary">Create pass</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="keyDialog">
+    <form id="keyForm">
+      <div class="modal-head">
+        <div>
+          <h2>API Access</h2>
+          <p>Stored securely in this browser</p>
+        </div>
+        <button type="button" class="icon-button" data-close-key>&times;</button>
+      </div>
+
+      <label>
+        API key
+        <input id="apiKeyInput" type="password" required placeholder="Enter middleware API key">
+      </label>
+
+      <div class="modal-actions">
+        <button type="submit" class="primary">Connect</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
